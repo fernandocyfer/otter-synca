@@ -1,0 +1,102 @@
+name: Validate OtterSynca Free
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: WordPress ${{ matrix.wordpress }} / PHP ${{ matrix.php }} / MySQL 8
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.2'
+            wordpress: latest
+            plugin_check: true
+          - php: '8.5'
+            wordpress: latest
+            plugin_check: true
+          - php: '7.4'
+            wordpress: '5.0'
+            plugin_check: false
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: otter-ci-only
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -potter-ci-only"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, zip, openssl, mbstring, intl, dom, xml
+          coverage: none
+      - name: Check PHP syntax and build the clean ZIP
+        run: |
+          find admin includes public -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+          php -l otter-synca.php
+          php -l uninstall.php
+          node --check admin/js/otter-synca-admin.js
+          python3 scripts/package.py
+      - name: Install a disposable WordPress site
+        env:
+          OTTER_QA_ROOT: ${{ runner.temp }}/otter-synca-qa
+          OTTER_QA_WP_VERSION: ${{ matrix.wordpress }}
+        run: |
+          mkdir -p "$OTTER_QA_ROOT" reports
+          if [ "$OTTER_QA_WP_VERSION" = latest ]; then
+            curl -fsSL --retry 2 https://wordpress.org/latest.zip -o "$OTTER_QA_ROOT/wordpress.zip"
+          else
+            curl -fsSL --retry 2 "https://wordpress.org/wordpress-$OTTER_QA_WP_VERSION.zip" -o "$OTTER_QA_ROOT/wordpress.zip"
+          fi
+          unzip -q "$OTTER_QA_ROOT/wordpress.zip" -d "$OTTER_QA_ROOT"
+          curl -fsSL --retry 2 https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar -o "$OTTER_QA_ROOT/wp-cli.phar"
+          php "$OTTER_QA_ROOT/wp-cli.phar" --path="$OTTER_QA_ROOT/wordpress" config create --dbname=wordpress --dbuser=root --dbpass=otter-ci-only --dbhost=127.0.0.1 --skip-check
+          php "$OTTER_QA_ROOT/wp-cli.phar" --path="$OTTER_QA_ROOT/wordpress" config set FS_METHOD direct
+          php "$OTTER_QA_ROOT/wp-cli.phar" --path="$OTTER_QA_ROOT/wordpress" core install --url=http://localhost:8092 --title='OtterSynca CI' --admin_user=otter-ci --admin_password=otter-ci-local-only --admin_email=otter-ci@example.test --skip-email
+          php "$OTTER_QA_ROOT/wp-cli.phar" --path="$OTTER_QA_ROOT/wordpress" plugin install "$GITHUB_WORKSPACE/dist/otter-synca.zip" --activate
+          if [ "$OTTER_QA_WP_VERSION" = latest ]; then
+            php "$OTTER_QA_ROOT/wp-cli.phar" --path="$OTTER_QA_ROOT/wordpress" plugin install plugin-check --activate
+          fi
+      - name: Run real deployment and recovery regressions
+        env:
+          OTTER_SYNCA_ALLOW_TESTS: '1'
+          OTTER_QA_ROOT: ${{ runner.temp }}/otter-synca-qa
+        run: |
+          php "$OTTER_QA_ROOT/wp-cli.phar" --path="$OTTER_QA_ROOT/wordpress" eval-file "$GITHUB_WORKSPACE/tests/deployment-regression.php" | tee reports/deployment-regression.json
+      - name: Run the official WordPress Plugin Check
+        if: matrix.plugin_check
+        env:
+          OTTER_QA_ROOT: ${{ runner.temp }}/otter-synca-qa
+        run: |
+          php "$OTTER_QA_ROOT/wp-cli.phar" --path="$OTTER_QA_ROOT/wordpress" plugin check otter-synca --format=json > reports/plugin-check.txt
+          python3 scripts/check-report.py reports/plugin-check.txt
+      - name: Keep review package and verification reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: otter-synca-free-php-${{ matrix.php }}
+          path: |
+            dist/otter-synca.zip
+            reports/
+          retention-days: 14

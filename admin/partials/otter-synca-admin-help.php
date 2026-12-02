@@ -37,12 +37,12 @@ if (!defined('WPINC')) {
             <article class="otter-synca-help-step">
                 <span class="otter-synca-help-step-number" aria-hidden="true">1</span>
                 <h3><?php esc_html_e('1. Create a GitHub Token', 'otter-synca'); ?></h3>
-            <p><?php esc_html_e('To get started, you need to create a personal access token on GitHub:', 'otter-synca'); ?></p>
+            <p><?php esc_html_e('Public repositories work without a token. For private repositories or higher API limits, create a fine-grained personal access token:', 'otter-synca'); ?></p>
             <ol>
                 <li><?php esc_html_e('Go to GitHub settings', 'otter-synca'); ?></li>
-                <li><?php esc_html_e('Navigate to "Developer settings" > "Personal access tokens" > "Tokens (classic)"', 'otter-synca'); ?></li>
+                <li><?php esc_html_e('Navigate to "Developer settings" > "Personal access tokens" > "Fine-grained tokens"', 'otter-synca'); ?></li>
                 <li><?php esc_html_e('Click "Generate new token"', 'otter-synca'); ?></li>
-                <li><?php esc_html_e('Give the token a name and select "repo" permissions', 'otter-synca'); ?></li>
+                <li><?php esc_html_e('Select only the repository you need and grant Contents: read-only permission', 'otter-synca'); ?></li>
                 <li><?php esc_html_e('Copy the generated token and paste it in the "GitHub Token" field in the plugin settings', 'otter-synca'); ?></li>
             </ol>
             </article>
@@ -84,7 +84,7 @@ if (!defined('WPINC')) {
         <div class="otter-synca-faq">
             <details class="otter-synca-faq-item" open>
                 <summary><?php esc_html_e('What permissions does the GitHub token need?', 'otter-synca'); ?></summary>
-                <p><?php esc_html_e('The token needs repository access permission (repo). This allows the plugin to download code from the repository.', 'otter-synca'); ?></p>
+                <p><?php esc_html_e('No token is required for public repositories. For private repositories, use a fine-grained token with Contents: read-only permission, limited to the selected repository. Organization policies may require approval.', 'otter-synca'); ?></p>
             </details>
 
             <details class="otter-synca-faq-item">

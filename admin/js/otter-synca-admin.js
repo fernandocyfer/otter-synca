@@ -33,7 +33,7 @@
                 const status = response.success ? 'success' : 'error';
 
                 setStatus($status, message, status);
-                updateLastDeployInfo(status, message);
+                updateLastDeployInfo(status, message, response.data && response.data.commit_sha);
             }).fail(function(xhr) {
                 const response = xhr.responseJSON || {};
                 const message = getResponseMessage(response, otter_synca_admin.error);
@@ -82,57 +82,6 @@
             otter_synca_admin.show_token,
             otter_synca_admin.hide_token
         );
-        addVisibilityToggle(
-            $('#otter_synca_webhook_secret'),
-            'otter-synca-toggle-webhook-secret',
-            otter_synca_admin.show_secret,
-            otter_synca_admin.hide_secret
-        );
-
-        $('#generate-webhook-secret').on('click', function() {
-            const $field = $('#otter_synca_webhook_secret');
-            if (!$field.length || !window.crypto || !window.crypto.getRandomValues) {
-                showNotice(otter_synca_admin.webhook_error, 'error');
-                return;
-            }
-
-            const bytes = new Uint8Array(32);
-            window.crypto.getRandomValues(bytes);
-            const secret = Array.from(bytes, function(byte) {
-                return byte.toString(16).padStart(2, '0');
-            }).join('');
-
-            $field.val(secret).trigger('change');
-            showNotice(otter_synca_admin.secret_generated, 'success');
-        });
-
-        $('.otter-synca-test-webhook').on('click', function() {
-            const $button = $(this);
-            const $result = $('.otter-synca-test-result');
-
-            $button.prop('disabled', true).text(otter_synca_admin.validating_webhook);
-            $result.removeClass('success error').empty().hide();
-
-            $.ajax({
-                url: otter_synca_admin.ajax_url,
-                method: 'POST',
-                dataType: 'json',
-                data: {
-                    action: 'otter_synca_test_webhook',
-                    nonce: $button.data('nonce')
-                }
-            }).done(function(response) {
-                const status = response.success ? 'success' : 'error';
-                const message = getResponseMessage(response, otter_synca_admin.webhook_error);
-                $result.addClass(status).text(message).show();
-            }).fail(function(xhr) {
-                const message = getResponseMessage(xhr.responseJSON || {}, otter_synca_admin.webhook_error);
-                $result.addClass('error').text(message).show();
-            }).always(function() {
-                $button.prop('disabled', false).text(otter_synca_admin.validate_webhook);
-            });
-        });
-
         function addVisibilityToggle($field, className, showLabel, hideLabel) {
             if (!$field.length || $field.siblings('.' + className).length) {
                 return;
@@ -176,20 +125,7 @@
             $element.empty().append($('<p>').text(message));
         }
 
-        function showNotice(message, type) {
-            const $notice = $('<div>', {
-                class: 'notice notice-' + type + ' is-dismissible'
-            }).append($('<p>').text(message));
-
-            $('.wrap h1').first().after($notice);
-            window.setTimeout(function() {
-                $notice.fadeOut(function() {
-                    $notice.remove();
-                });
-            }, 5000);
-        }
-
-        function updateLastDeployInfo(status, message) {
+        function updateLastDeployInfo(status, message, commitSha) {
             const $card = $('#otter-synca-last-deploy');
             if (!$card.length) {
                 return;
@@ -200,6 +136,8 @@
                 .addClass(status === 'success' ? 'otter-synca-status-success' : 'otter-synca-status-error')
                 .text(status === 'success' ? otter_synca_admin.success_text : otter_synca_admin.error_text);
             $card.find('[data-otter-synca-last-message]').text(message);
+            $card.find('[data-otter-synca-last-commit]').text(commitSha ? commitSha.substring(0, 12) : '').attr('title', commitSha || '');
+            $card.find('[data-otter-synca-last-commit-row]').prop('hidden', !commitSha);
             $card.find('[data-otter-synca-last-time]').text(
                 otter_synca_admin.deployed_at_text + ' ' + new Date().toLocaleString()
             );

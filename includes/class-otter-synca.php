@@ -66,16 +66,11 @@ class Otter_Synca {
         require_once plugin_dir_path(dirname(__FILE__)) . 'includes/class-otter-synca-loader.php';
         require_once plugin_dir_path(dirname(__FILE__)) . 'includes/class-otter-synca-i18n.php';
         require_once plugin_dir_path(dirname(__FILE__)) . 'includes/class-otter-synca-deployer.php';
-        require_once plugin_dir_path(dirname(__FILE__)) . 'includes/class-otter-synca-webhook.php';
         require_once plugin_dir_path(dirname(__FILE__)) . 'admin/class-otter-synca-admin.php';
         require_once plugin_dir_path(dirname(__FILE__)) . 'public/class-otter-synca-public.php';
 
         add_filter(
             'option_otter_synca_github_token',
-            array('Otter_Synca_Deployer', 'decrypt_secret')
-        );
-        add_filter(
-            'option_otter_synca_webhook_secret',
             array('Otter_Synca_Deployer', 'decrypt_secret')
         );
 
@@ -108,15 +103,6 @@ class Otter_Synca {
         $this->loader->add_action('admin_menu', $plugin_admin, 'add_plugin_admin_menu');
         $this->loader->add_action('admin_init', $plugin_admin, 'register_settings');
         
-        // Initialize webhook handler only if auto-deploy is enabled
-        if (class_exists('Otter_Synca_Pro')) {
-            new Otter_Synca_Webhook();
-            // Add query vars for webhook
-            $this->loader->add_filter('query_vars', $this, 'add_webhook_query_vars');
-        }
-        
-        // Add hook to handle auto-deploy setting changes
-        $this->loader->add_action('update_option_otter_synca_auto_deploy', $this, 'handle_auto_deploy_setting_change', 10, 3);
     }
 
     /**
@@ -174,29 +160,4 @@ class Otter_Synca {
         return $this->version;
     }
 
-    /**
-     * Add query vars for webhook endpoint
-     *
-     * @since     1.0.1
-     * @param     array    $vars    Existing query vars
-     * @return    array    Modified query vars
-     */
-    public function add_webhook_query_vars($vars) {
-        $vars[] = 'otter_synca_webhook';
-        return $vars;
-    }
-
-    /**
-     * Handle auto-deploy setting changes
-     *
-     * @since     1.0.0
-     * @param     mixed     $old_value The old option value.
-     * @param     mixed     $value     The new option value.
-     * @param     string    $option    The option name.
-     */
-    public function handle_auto_deploy_setting_change($old_value, $value, $option) {
-        if ((bool) $old_value !== (bool) $value) {
-            flush_rewrite_rules(false);
-        }
-    }
-} 
+}
