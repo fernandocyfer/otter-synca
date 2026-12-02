@@ -13,7 +13,7 @@ if (!defined('WPINC')) {
     die;
 }
 
-$pro_active = class_exists('Otter_Synca_Pro');
+$otter_synca_pro_active = class_exists('Otter_Synca_Pro');
 ?>
 
 <div class="otter-synca-premium-page">
@@ -23,14 +23,14 @@ $pro_active = class_exists('Otter_Synca_Pro');
             <h2><?php esc_html_e('Take your WordPress workflow to the next level', 'otter-synca'); ?></h2>
             <p><?php esc_html_e('Automate the deployment of your plugins and themes directly from your GitHub repositories — no manual uploads and with full control over your release cycle.', 'otter-synca'); ?></p>
 
-            <?php if ($pro_active): ?>
+            <?php if ($otter_synca_pro_active): ?>
                 <span class="otter-synca-premium-status otter-synca-premium-status-active">
                     <span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>
-                    <?php esc_html_e('Pro active', 'otter-synca'); ?>
+                    <?php esc_html_e('Pro add-on detected', 'otter-synca'); ?>
                 </span>
             <?php else: ?>
-                <a href="https://plugins.cyfer.com.br/downloads/ottersynca-deploy-para-wordpress/" class="button button-primary otter-synca-premium-hero-button" target="_blank" rel="noopener noreferrer">
-                    <?php esc_html_e('Get OtterSynca Pro', 'otter-synca'); ?>
+                <a href="https://ottersynca.com/#planos" class="button button-primary otter-synca-premium-hero-button" target="_blank" rel="noopener noreferrer">
+                    <?php esc_html_e('Support and receive OtterSynca Pro', 'otter-synca'); ?>
                 </a>
             <?php endif; ?>
         </div>
@@ -53,7 +53,6 @@ $pro_active = class_exists('Otter_Synca_Pro');
                 <p><?php esc_html_e('Configure automatic deployments when there are new commits in the repository.', 'otter-synca'); ?></p>
                 <ul>
                     <li><?php esc_html_e('Automatic deployment via webhook', 'otter-synca'); ?></li>
-                    <li><?php esc_html_e('Scheduled deployments', 'otter-synca'); ?></li>
                     <li><?php esc_html_e('Email notifications', 'otter-synca'); ?></li>
                 </ul>
             </article>
@@ -65,7 +64,6 @@ $pro_active = class_exists('Otter_Synca_Pro');
                 <ul>
                     <li><?php esc_html_e('Centralized interface', 'otter-synca'); ?></li>
                     <li><?php esc_html_e('Bulk deployment', 'otter-synca'); ?></li>
-                    <li><?php esc_html_e('Repository groups', 'otter-synca'); ?></li>
                 </ul>
             </article>
 
@@ -93,12 +91,12 @@ $pro_active = class_exists('Otter_Synca_Pro');
         </div>
     </section>
 
-    <?php if ($pro_active): ?>
+    <?php if ($otter_synca_pro_active): ?>
         <section class="otter-synca-premium-action">
             <span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>
             <div>
-                <h2><?php esc_html_e('OtterSynca Pro is active', 'otter-synca'); ?></h2>
-                <p><?php esc_html_e('You have access to all premium features.', 'otter-synca'); ?></p>
+                <h2><?php esc_html_e('OtterSynca Pro add-on is installed', 'otter-synca'); ?></h2>
+                <p><?php esc_html_e('Open the add-on to review its activation status and settings.', 'otter-synca'); ?></p>
             </div>
             <div class="otter-synca-premium-action-buttons">
                 <a href="<?php echo esc_url(admin_url('admin.php?page=otter-synca-pro')); ?>" class="button button-primary">
@@ -115,10 +113,10 @@ $pro_active = class_exists('Otter_Synca_Pro');
             <div>
                 <span class="otter-synca-premium-eyebrow"><?php esc_html_e('Upgrade your workflow', 'otter-synca'); ?></span>
                 <h2><?php esc_html_e('Unlock OtterSynca Pro', 'otter-synca'); ?></h2>
-                <p><?php esc_html_e('Unlock every Pro feature and automate your deployment workflow.', 'otter-synca'); ?></p>
+                <p><?php esc_html_e('Any contribution through Buy Me a Coffee gives access to the separate Pro add-on. Contact the team with your contribution reference to receive the package and activation instructions.', 'otter-synca'); ?></p>
             </div>
-            <a href="https://plugins.cyfer.com.br/downloads/ottersynca-deploy-para-wordpress/" class="button button-primary" target="_blank" rel="noopener noreferrer">
-                <?php esc_html_e('Get OtterSynca Pro', 'otter-synca'); ?>
+            <a href="https://ottersynca.com/#planos" class="button button-primary" target="_blank" rel="noopener noreferrer">
+                <?php esc_html_e('Support and receive OtterSynca Pro', 'otter-synca'); ?>
             </a>
         </section>
     <?php endif; ?>

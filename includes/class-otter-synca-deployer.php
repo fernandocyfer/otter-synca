@@ -110,10 +110,6 @@ class Otter_Synca_Deployer {
         self::validate_repository($repository);
         self::validate_branch($branch);
 
-        if (empty($token)) {
-            throw new RuntimeException(__('GitHub token is required.', 'otter-synca'));
-        }
-
         list($owner, $name) = explode('/', $repository, 2);
         $url = sprintf(
             'https://api.github.com/repos/%1$s/%2$s/branches/%3$s',
@@ -125,19 +121,19 @@ class Otter_Synca_Deployer {
         $response = wp_safe_remote_get($url, self::request_args($token, 30));
 
         if (is_wp_error($response)) {
-            throw new RuntimeException($response->get_error_message());
+            throw new RuntimeException(esc_html($response->get_error_message()));
         }
 
         $status = wp_remote_retrieve_response_code($response);
         if (200 !== $status) {
-            throw new RuntimeException(self::github_error_message($status));
+            throw new RuntimeException(esc_html(self::github_error_message($status)));
         }
 
         $data = json_decode(wp_remote_retrieve_body($response), true);
         $sha = isset($data['commit']['sha']) ? $data['commit']['sha'] : '';
 
         if (!preg_match('/^[a-f0-9]{40}$/i', $sha)) {
-            throw new RuntimeException(__('GitHub returned an invalid commit identifier.', 'otter-synca'));
+            throw new RuntimeException(esc_html(__('GitHub returned an invalid commit identifier.', 'otter-synca')));
         }
 
         return strtolower($sha);
@@ -160,10 +156,6 @@ class Otter_Synca_Deployer {
         self::validate_deploy_type($deploy_type);
         self::validate_target_slug($target_slug);
 
-        if (empty($token)) {
-            throw new RuntimeException(__('GitHub token is required.', 'otter-synca'));
-        }
-
         self::acquire_lock();
 
         $archive_path = '';
@@ -174,6 +166,14 @@ class Otter_Synca_Deployer {
             $extract_path = self::extract_archive($archive_path);
             $source_dir = self::get_archive_source($extract_path);
             self::replace_target($source_dir, $deploy_type, $target_slug);
+            if ('plugin' === $deploy_type) {
+                if (!function_exists('wp_clean_plugins_cache')) {
+                    require_once ABSPATH . 'wp-admin/includes/plugin.php';
+                }
+                wp_clean_plugins_cache(false);
+            } else {
+                wp_clean_themes_cache(false);
+            }
         } finally {
             if ($archive_path && file_exists($archive_path)) {
                 wp_delete_file($archive_path);
@@ -196,7 +196,7 @@ class Otter_Synca_Deployer {
      */
     public static function validate_repository($repository) {
         if (!is_string($repository) || !preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/', $repository)) {
-            throw new InvalidArgumentException(__('Invalid repository format. Use owner/repository.', 'otter-synca'));
+            throw new InvalidArgumentException(esc_html(__('Invalid repository format. Use owner/repository.', 'otter-synca')));
         }
     }
 
@@ -217,7 +217,7 @@ class Otter_Synca_Deployer {
             || !preg_match('/^[A-Za-z0-9._\/-]+$/', $branch);
 
         if ($invalid) {
-            throw new InvalidArgumentException(__('Invalid branch name.', 'otter-synca'));
+            throw new InvalidArgumentException(esc_html(__('Invalid branch name.', 'otter-synca')));
         }
     }
 
@@ -230,7 +230,7 @@ class Otter_Synca_Deployer {
      */
     public static function validate_target_slug($slug) {
         if (!is_string($slug) || !preg_match('/^[a-z0-9][a-z0-9_-]{0,99}$/', $slug)) {
-            throw new InvalidArgumentException(__('Invalid target slug. Use lowercase letters, numbers, hyphens, or underscores.', 'otter-synca'));
+            throw new InvalidArgumentException(esc_html(__('Invalid target slug. Use lowercase letters, numbers, hyphens, or underscores.', 'otter-synca')));
         }
     }
 
@@ -243,7 +243,7 @@ class Otter_Synca_Deployer {
      */
     public static function validate_deploy_type($deploy_type) {
         if (!in_array($deploy_type, array('plugin', 'theme'), true)) {
-            throw new InvalidArgumentException(__('Invalid deployment type.', 'otter-synca'));
+            throw new InvalidArgumentException(esc_html(__('Invalid deployment type.', 'otter-synca')));
         }
     }
 
@@ -256,7 +256,7 @@ class Otter_Synca_Deployer {
      */
     private static function validate_commit_sha($commit_sha) {
         if (!is_string($commit_sha) || !preg_match('/^[a-f0-9]{40}$/i', $commit_sha)) {
-            throw new InvalidArgumentException(__('Invalid commit identifier.', 'otter-synca'));
+            throw new InvalidArgumentException(esc_html(__('Invalid commit identifier.', 'otter-synca')));
         }
     }
 
@@ -268,17 +268,20 @@ class Otter_Synca_Deployer {
      * @return array
      */
     private static function request_args($token, $timeout) {
-        return array(
+        $args = array(
             'timeout'     => $timeout,
             'redirection' => 5,
             'limit_response_size' => 1048576,
             'headers'     => array(
-                'Authorization'        => 'Bearer ' . $token,
                 'Accept'               => 'application/vnd.github+json',
                 'X-GitHub-Api-Version' => '2022-11-28',
                 'User-Agent'           => 'OtterSynca/' . (defined('OTTER_SYNCA_VERSION') ? OTTER_SYNCA_VERSION : '1.0'),
             ),
         );
+        if ('' !== $token) {
+            $args['headers']['Authorization'] = 'Bearer ' . $token;
+        }
+        return $args;
     }
 
     /**
@@ -297,7 +300,7 @@ class Otter_Synca_Deployer {
 
         $archive_path = wp_tempnam('otter-synca-' . $commit_sha . '.zip');
         if (!$archive_path) {
-            throw new RuntimeException(__('Could not create a temporary archive file.', 'otter-synca'));
+            throw new RuntimeException(esc_html(__('Could not create a temporary archive file.', 'otter-synca')));
         }
 
         list($owner, $name) = explode('/', $repository, 2);
@@ -317,30 +320,19 @@ class Otter_Synca_Deployer {
 
         if (is_wp_error($response)) {
             wp_delete_file($archive_path);
-            throw new RuntimeException($response->get_error_message());
+            throw new RuntimeException(esc_html($response->get_error_message()));
         }
 
         $status = wp_remote_retrieve_response_code($response);
         if (200 !== $status) {
             wp_delete_file($archive_path);
-            throw new RuntimeException(self::github_error_message($status));
+            throw new RuntimeException(esc_html(self::github_error_message($status)));
         }
 
         $size = file_exists($archive_path) ? filesize($archive_path) : 0;
         if (!$size || $size > self::MAX_ARCHIVE_SIZE) {
             wp_delete_file($archive_path);
-            throw new RuntimeException(__('The repository archive is empty or exceeds the 100 MB limit.', 'otter-synca'));
-        }
-
-        $handle = fopen($archive_path, 'rb');
-        $signature = $handle ? fread($handle, 4) : '';
-        if ($handle) {
-            fclose($handle);
-        }
-
-        if (0 !== strpos($signature, 'PK')) {
-            wp_delete_file($archive_path);
-            throw new RuntimeException(__('GitHub did not return a valid ZIP archive.', 'otter-synca'));
+            throw new RuntimeException(esc_html(__('The repository archive is empty or exceeds the 100 MB limit.', 'otter-synca')));
         }
 
         return $archive_path;
@@ -355,23 +347,23 @@ class Otter_Synca_Deployer {
      */
     private static function extract_archive($archive_path) {
         if (!class_exists('ZipArchive')) {
-            throw new RuntimeException(__('The PHP ZIP extension is required for deployments.', 'otter-synca'));
+            throw new RuntimeException(esc_html(__('The PHP ZIP extension is required for deployments.', 'otter-synca')));
         }
 
         $extract_path = trailingslashit(get_temp_dir()) . 'otter-synca-' . wp_generate_uuid4();
         if (!wp_mkdir_p($extract_path)) {
-            throw new RuntimeException(__('Could not create a temporary extraction directory.', 'otter-synca'));
+            throw new RuntimeException(esc_html(__('Could not create a temporary extraction directory.', 'otter-synca')));
         }
 
         $zip = new ZipArchive();
         if (true !== $zip->open($archive_path)) {
             self::remove_directory($extract_path);
-            throw new RuntimeException(__('Failed to open the downloaded ZIP archive.', 'otter-synca'));
+            throw new RuntimeException(esc_html(__('Failed to open the downloaded ZIP archive.', 'otter-synca')));
         }
 
         try {
             if ($zip->numFiles > self::MAX_ARCHIVE_FILES) {
-                throw new RuntimeException(__('The repository archive contains too many files.', 'otter-synca'));
+                throw new RuntimeException(esc_html(__('The repository archive contains too many files.', 'otter-synca')));
             }
 
             $extracted_size = 0;
@@ -381,16 +373,16 @@ class Otter_Synca_Deployer {
                 $extracted_size += isset($entry['size']) ? (int) $entry['size'] : 0;
 
                 if (!self::is_safe_archive_entry($zip, $index, $name)) {
-                    throw new RuntimeException(__('The repository archive contains an unsafe path or symbolic link.', 'otter-synca'));
+                    throw new RuntimeException(esc_html(__('The repository archive contains an unsafe path or symbolic link.', 'otter-synca')));
                 }
 
                 if ($extracted_size > self::MAX_EXTRACTED_SIZE) {
-                    throw new RuntimeException(__('The extracted repository exceeds the 250 MB limit.', 'otter-synca'));
+                    throw new RuntimeException(esc_html(__('The extracted repository exceeds the 250 MB limit.', 'otter-synca')));
                 }
             }
 
             if (!$zip->extractTo($extract_path)) {
-                throw new RuntimeException(__('Failed to extract the repository archive.', 'otter-synca'));
+                throw new RuntimeException(esc_html(__('Failed to extract the repository archive.', 'otter-synca')));
             }
         } catch (Exception $exception) {
             $zip->close();
@@ -447,14 +439,14 @@ class Otter_Synca_Deployer {
         $entries = array_values(array_diff(scandir($extract_path), array('.', '..')));
 
         if (1 !== count($entries)) {
-            throw new RuntimeException(__('The repository archive has an unexpected structure.', 'otter-synca'));
+            throw new RuntimeException(esc_html(__('The repository archive has an unexpected structure.', 'otter-synca')));
         }
 
         $source = realpath($extract_path . DIRECTORY_SEPARATOR . $entries[0]);
         $root = realpath($extract_path);
 
         if (!$source || !$root || !is_dir($source) || 0 !== strpos($source, $root . DIRECTORY_SEPARATOR)) {
-            throw new RuntimeException(__('The repository archive root is invalid.', 'otter-synca'));
+            throw new RuntimeException(esc_html(__('The repository archive root is invalid.', 'otter-synca')));
         }
 
         return $source;
@@ -473,11 +465,16 @@ class Otter_Synca_Deployer {
         $base_dir = 'plugin' === $deploy_type ? WP_PLUGIN_DIR : get_theme_root();
         $base_real = realpath($base_dir);
 
-        if (!$base_real || !is_dir($base_real) || !is_writable($base_real)) {
-            throw new RuntimeException(__('The deployment directory is not writable.', 'otter-synca'));
+        $filesystem = self::filesystem();
+        if (!$base_real || !is_dir($base_real) || !$filesystem->is_writable($base_real)) {
+            throw new RuntimeException(esc_html(__('The deployment directory is not writable.', 'otter-synca')));
         }
 
         $target_dir = $base_real . DIRECTORY_SEPARATOR . $target_slug;
+        if ('plugin' === $deploy_type && realpath($target_dir) === realpath(OTTER_SYNCA_PLUGIN_DIR)) {
+            throw new RuntimeException(esc_html(__('OtterSynca cannot overwrite its own plugin directory. Use the WordPress plugin updater.', 'otter-synca')));
+        }
+        self::validate_package($source_dir, $deploy_type);
         $suffix = str_replace('-', '', wp_generate_uuid4());
         $stage_dir = $base_real . DIRECTORY_SEPARATOR . '.otter-synca-stage-' . $suffix;
         $backup_dir = $base_real . DIRECTORY_SEPARATOR . '.otter-synca-backup-' . $suffix;
@@ -488,20 +485,22 @@ class Otter_Synca_Deployer {
 
             if (file_exists($target_dir)) {
                 if (is_link($target_dir) || !is_dir($target_dir)) {
-                    throw new RuntimeException(__('The deployment target is not a valid directory.', 'otter-synca'));
+                    throw new RuntimeException(esc_html(__('The deployment target is not a valid directory.', 'otter-synca')));
                 }
 
-                if (!rename($target_dir, $backup_dir)) {
-                    throw new RuntimeException(__('Could not create a rollback copy of the current version.', 'otter-synca'));
+                if (!$filesystem->move($target_dir, $backup_dir, false)) {
+                    throw new RuntimeException(esc_html(__('Could not create a rollback copy of the current version.', 'otter-synca')));
                 }
                 $target_moved = true;
             }
 
-            if (!rename($stage_dir, $target_dir)) {
+            if (!$filesystem->move($stage_dir, $target_dir, false)) {
                 if ($target_moved) {
-                    rename($backup_dir, $target_dir);
+                    if (!$filesystem->move($backup_dir, $target_dir, false)) {
+                        throw new RuntimeException(esc_html(__('Deployment failed and automatic recovery was unsuccessful. The previous version was preserved in the temporary backup directory.', 'otter-synca')));
+                    }
                 }
-                throw new RuntimeException(__('Could not activate the downloaded version.', 'otter-synca'));
+                throw new RuntimeException(esc_html(__('Could not activate the downloaded version.', 'otter-synca')));
             }
 
             if ($target_moved) {
@@ -523,20 +522,20 @@ class Otter_Synca_Deployer {
      */
     private static function copy_directory($source, $dest) {
         if (!wp_mkdir_p($dest)) {
-            throw new RuntimeException(__('Could not create the deployment staging directory.', 'otter-synca'));
+            throw new RuntimeException(esc_html(__('Could not create the deployment staging directory.', 'otter-synca')));
         }
 
         $iterator = new FilesystemIterator($source, FilesystemIterator::SKIP_DOTS);
         foreach ($iterator as $item) {
             if ($item->isLink()) {
-                throw new RuntimeException(__('Symbolic links are not allowed in deployments.', 'otter-synca'));
+                throw new RuntimeException(esc_html(__('Symbolic links are not allowed in deployments.', 'otter-synca')));
             }
 
             $destination = $dest . DIRECTORY_SEPARATOR . $item->getFilename();
             if ($item->isDir()) {
                 self::copy_directory($item->getPathname(), $destination);
-            } elseif (!$item->isFile() || !copy($item->getPathname(), $destination)) {
-                throw new RuntimeException(__('Failed to copy a repository file.', 'otter-synca'));
+            } elseif (!$item->isFile() || !self::filesystem()->copy($item->getPathname(), $destination, false)) {
+                throw new RuntimeException(esc_html(__('Failed to copy a repository file.', 'otter-synca')));
             }
         }
     }
@@ -568,8 +567,55 @@ class Otter_Synca_Deployer {
         }
 
         if (is_dir($dir)) {
-            rmdir($dir);
+            self::filesystem()->rmdir($dir);
         }
+    }
+
+    /**
+     * Require direct WordPress filesystem access for staged directory replacement.
+     *
+     * @return WP_Filesystem_Direct
+     * @throws RuntimeException When direct filesystem access is unavailable.
+     */
+    private static function filesystem() {
+        global $wp_filesystem;
+        if (!function_exists('WP_Filesystem')) {
+            require_once ABSPATH . 'wp-admin/includes/file.php';
+        }
+        if (!$wp_filesystem && !WP_Filesystem()) {
+            throw new RuntimeException(esc_html(__('WordPress filesystem access could not be initialized.', 'otter-synca')));
+        }
+        if (!$wp_filesystem || 'direct' !== $wp_filesystem->method) {
+            throw new RuntimeException(esc_html(__('Direct filesystem access is required for staged deployments.', 'otter-synca')));
+        }
+        return $wp_filesystem;
+    }
+
+    /**
+     * Check that the selected repository contains the requested package type.
+     *
+     * @param string $source_dir Extracted repository root.
+     * @param string $deploy_type Plugin or theme.
+     * @return void
+     * @throws RuntimeException When package headers are missing.
+     */
+    private static function validate_package($source_dir, $deploy_type) {
+        if ('theme' === $deploy_type) {
+            $stylesheet = trailingslashit($source_dir) . 'style.css';
+            $headers = is_file($stylesheet) ? get_file_data($stylesheet, array('Name' => 'Theme Name'), 'theme') : array();
+            if (empty($headers['Name'])) {
+                throw new RuntimeException(esc_html(__('The repository root must contain style.css with a Theme Name header.', 'otter-synca')));
+            }
+            return;
+        }
+        $files = glob(trailingslashit($source_dir) . '*.php');
+        foreach ($files ? $files : array() as $file) {
+            $headers = get_file_data($file, array('Name' => 'Plugin Name'), 'plugin');
+            if (!empty($headers['Name'])) {
+                return;
+            }
+        }
+        throw new RuntimeException(esc_html(__('The repository root must contain a PHP file with a Plugin Name header.', 'otter-synca')));
     }
 
     /**
@@ -592,7 +638,7 @@ class Otter_Synca_Deployer {
             }
         }
 
-        throw new RuntimeException(__('Another deployment is already in progress. Try again in a few minutes.', 'otter-synca'));
+        throw new RuntimeException(esc_html(__('Another deployment is already in progress. Try again in a few minutes.', 'otter-synca')));
     }
 
     /**

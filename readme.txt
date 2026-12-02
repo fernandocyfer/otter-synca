@@ -1,124 +1,118 @@
-=== OtterSynca – Git Deployment & Sync Tool ===
+=== OtterSynca - Git Deployment & Sync Tool ===
 Contributors: cyferweb
-Donate link:       https://buymeacoffee.com/cyfer
-Description:       Deploy WordPress plugins and themes directly from GitHub repositories. Automatize your workflow with automatic deploys, multiple repositories, backups, and detailed logs. Upgrade to OtterSynca Pro for advanced features.
-Tags: deployment, git, github, deploy, sync, automation, backup, logs
+Donate link: https://buymeacoffee.com/cyfer
+Tags: deployment, github, git, developer-tools, updates
 Requires at least: 5.0
 Tested up to: 7.1
-Requires PHP:      7.4
-Stable tag: 1.0.2
+Requires PHP: 7.4
+Stable tag: 1.0.3
 License: GPLv2 or later
-License URI: http://www.gnu.org/licenses/gpl-2.0.html
-textdomain: otter-synca
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Deploy WordPress plugins and themes directly from GitHub repositories.
+Manually deploy your own plugins and themes from GitHub to WordPress, with branch selection and deployment status.
 
 == Description ==
 
-OtterSynca is a powerful WordPress plugin that allows you to deploy your plugins and themes directly from GitHub repositories. With a simple and intuitive interface, you can easily keep your WordPress installations up to date with your latest code changes.
+OtterSynca is a developer tool for manually deploying your own WordPress plugins and themes from GitHub repositories. Choose the repository, branch, package type and destination slug, then explicitly start a deployment from the administrator screen.
 
-**🚀 Get [OtterSynca Pro](https://plugins.cyfer.com.br/downloads/ottersynca-deploy-para-wordpress/) and unlock automatic deploys, multiple repositories, backups, and detailed logs.**
+The Free plugin includes:
 
-= Features =
-= Free Version Features =
+* Manual deployment of one configured repository.
+* Public repositories without a GitHub token, subject to GitHub API limits.
+* Private repository access using a GitHub personal access token.
+* Branch selection, deployment status and the deployed commit identifier.
+* Package checks, staged replacement and recovery of the previous directory when replacement fails.
+* Nonce and administrator-capability checks for deployment requests.
 
-* GitHub integration using personal access tokens
-* Deploy plugins and themes from any GitHub repository
-* Select specific branches for deployment
-* Manual deployment with a single click
-* Simple deployment logs
-* Secure token storage
-* Clean and intuitive admin interface
+The repository root must contain the installable plugin or theme. OtterSynca does not run Composer, npm or other build commands. It does not deploy a whole WordPress installation, migrate a database, synchronize media or publish page-builder content.
 
-= Pro Version Features =
+Always test your code in staging and keep an independent backup. Successful file deployment does not verify the functionality of your code. Direct writable filesystem access and the PHP ZIP extension are required. Archive limits are 100 MB compressed, 250 MB extracted and 10,000 entries.
 
-* **Automatic Deploy**: Deploy automatically when new commits are pushed
-* **Multiple Repositories**: Manage multiple repositories simultaneously
-* **Automatic Backup**: Automatic backup before each deployment
-* **Email Notifications**: Get notified about deployments and backups
-* **Detailed Logs**: Complete history of all actions with advanced filters
-* **Bulk Deploy**: Deploy multiple repositories at once
-* **Webhook Integration**: GitHub webhook support for automatic triggers
-* **Priority Support**: Get help when you need it most
+= External service: GitHub =
 
-= OtterSynca Pro =
+GitHub is required to retrieve the configured repository. OtterSynca contacts api.github.com and GitHub archive download hosts only when an administrator starts a deployment. The requests identify the repository owner/name, selected branch or resolved commit, and the OtterSynca version. A token is sent to GitHub only when configured. Do not grant access to repositories the plugin does not need.
 
-Unlock all OtterSynca Pro features.
+For private repositories, use a fine-grained token limited to the selected repository with Contents: read-only permission. Organization approval may be required. GitHub rate limits and service availability apply.
 
+* GitHub API documentation: https://docs.github.com/en/rest
+* GitHub terms: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
+* GitHub privacy statement: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
 
-[Get OtterSynca Pro →](https://plugins.cyfer.com.br/downloads/ottersynca-deploy-para-wordpress/)
+The plugin does not send telemetry to the developer. Support and contribution links open external websites only when clicked.
+
+= Optional separate Pro add-on =
+
+The Free plugin is fully usable without a contribution or Pro activation. The separate Pro add-on is distributed outside WordPress.org. Any contribution through Buy Me a Coffee gives access to that add-on after verification by the team. Visit https://ottersynca.com/#planos for the contribution and delivery process. Premium deployment code is not included or unlocked inside this Free package.
+
+= Development and support =
+
+Source: https://github.com/fernandocyfer/otter-synca
+Issues: https://github.com/fernandocyfer/otter-synca/issues
 
 == Installation ==
 
-1. Upload the `otter-synca` folder to the `/wp-content/plugins/` directory
-2. Activate the plugin through the 'Plugins' menu in WordPress
-3. Go to the OtterSynca settings page
-4. Enter your GitHub personal access token
-5. Configure your repository settings
-6. Start deploying!
+1. Upload the otter-synca folder to /wp-content/plugins/, or install its ZIP using Plugins > Add New > Upload Plugin.
+2. Activate OtterSynca.
+3. Open OtterSynca > Settings and enter the repository in owner/repository format.
+4. Choose a branch, Plugin or Theme, and a destination slug.
+5. For a private repository, configure a fine-grained token with read-only repository access.
+6. Save settings, review your independent backup, then click Deploy Now.
+7. Check the deployment status, commit identifier and the site itself.
 
 == Frequently Asked Questions ==
 
-= How do I create a GitHub personal access token? =
+= Does Free require a payment or contribution? =
+No. All functionality included in Free remains available without payment, contribution or license activation.
 
-1. Go to your GitHub account settings
-2. Navigate to "Developer settings" > "Personal access tokens"
-3. Click "Generate new token"
-4. Give it a name and select the necessary scopes (repo access)
-5. Copy the generated token and paste it in the OtterSynca settings
+= Can I use a public repository without a token? =
+Yes. GitHub's unauthenticated API limits apply. A token can provide a higher limit and is required for private repositories.
 
-= What permissions does the plugin need? =
+= Does Free deploy automatically when I push code? =
+No. Free deploys only when an administrator clicks Deploy Now. Automation is implemented in the separate Pro add-on, not in the Free package.
 
-The plugin needs write permissions to your WordPress plugins and themes directories to perform deployments.
+= Can I deploy arbitrary ZIP files or URLs? =
+No. Configure a GitHub repository. OtterSynca resolves the selected branch to an immutable commit and retrieves that commit's archive from GitHub.
 
-= Is it safe to store my GitHub token? =
+= Is there a full-site backup or guaranteed rollback? =
+No. Free stages the new directory and temporarily preserves the previous target directory during replacement. It tries to restore that directory if replacement fails. It does not back up your database, uploads or whole site. Keep an independent backup and recovery plan.
 
-Yes, the token is stored securely in the WordPress options table and is never exposed in the frontend.
+= Can the plugin replace its own directory? =
+No. Update OtterSynca itself using the normal WordPress plugin installation/update flow.
 
-= How do I upgrade to OtterSynca Pro? =
+= What happens when I uninstall it? =
+OtterSynca removes its saved configuration and deployment status. It does not uninstall the plugins or themes you deployed.
 
-Get [OtterSynca Pro](https://plugins.cyfer.com.br/downloads/ottersynca-deploy-para-wordpress/). After purchase, you'll receive the Pro addon with installation instructions.
-
-= What's the difference between Free and Pro? =
-
-The free version includes basic deployment features, while Pro adds automatic deploys, multiple repositories, backups, detailed logs, and priority support.
+= How do I receive Pro after contributing? =
+Send your Buy Me a Coffee contribution reference or the email used for the contribution to contato@cyfer.com.br. The team verifies it and provides the separate add-on and activation instructions. Delivery is not automated by Free.
 
 == Screenshots ==
 
-1. Main settings page
-2. Deployment section
-3. Deployment logs
-4. Pro features overview
+1. Manual deployment screen with repository, branch and commit status.
+2. Settings for repository access and destination.
+3. Getting started and support.
 
 == Changelog ==
 
-= 1.0.2 =
-* Compatibility verified with WordPress 7.1
-* Redesigned the Help tab
-* Redesigned the Premium tab
-* Redesigned the Buy Me a Coffee tab
-* Simplified the OtterSynca Pro presentation
-* Hardened ZIP extraction, deployment paths, webhook authentication, and concurrent deploy handling
-* Added streamed downloads, atomic target replacement, and server-side settings validation
-* Improved deploy and webhook feedback in the admin interface
-* Added English as the default language and complete Brazilian Portuguese translations
+= 1.0.3 =
+* Separate Pro webhook functionality from the Free distribution.
+* Allow public GitHub repositories without a token.
+* Validate plugin/theme headers before changing the target directory.
+* Prevent deployments from replacing OtterSynca's own directory.
+* Use WordPress filesystem APIs for copying, replacement and cleanup.
+* Clarify GitHub service usage, configuration, contribution and delivery.
+* Prepare a clean package for WordPress.org review.
 
-= 1.0.1
-* Internationalization
-* Security improvements 
+= 1.0.2 =
+* Hardened archive paths, credential storage and deployment staging.
+* Improved admin feedback and translations.
+
+= 1.0.1 =
+* Internationalization and security improvements.
 
 = 1.0.0 =
-* Initial release
-* Added Pro version information
-* Updated Pro features
+* Initial release.
 
 == Upgrade Notice ==
 
-= 1.0.2 =
-Compatibility with WordPress 7.1 and improved Help information.
-
-= 1.0.1
-The default language is now English and security improvements.
-
-= 1.0.0 =
-Initial release with Pro version support 
+= 1.0.3 =
+Free remains a standalone manual deployment tool. Automatic deployment is provided by the separate Pro add-on. Review the package requirements and test in staging before updating production code.

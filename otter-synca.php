@@ -7,10 +7,10 @@
  * @package           Otter_Synca
  *
  * @wordpress-plugin
- * Plugin Name:       OtterSynca – Git Deployment & Sync Tool
+ * Plugin Name:       OtterSynca - Git Deployment & Sync Tool
  * Plugin URI:        https://ottersynca.com
- * Description:       Deploy WordPress plugins and themes directly from GitHub repositories. Automatize your workflow with automatic deploys, multiple repositories, backups, and detailed logs. Get <a href="https://plugins.cyfer.com.br/downloads/ottersynca-deploy-para-wordpress/" target="_blank">OtterSynca Pro</a> for advanced features.
- * Version:           1.0.2
+ * Description:       Manually deploy your own WordPress plugins and themes from GitHub repositories, with branch selection and deployment status.
+ * Version:           1.0.3
  * Author:            Cyfer Development
  * Author URI:        https://cyfer.com.br
  * License:           GPL-2.0+
@@ -18,7 +18,6 @@
  * Text Domain:       otter-synca
  * Domain Path:       /languages
  * Requires at least: 5.0
- * Tested up to:      7.1
  * Requires PHP:      7.4
  */
 
@@ -30,7 +29,7 @@ if (!defined('WPINC')) {
 /**
  * Currently plugin version.
  */
-define('OTTER_SYNCA_VERSION', '1.0.2');
+define('OTTER_SYNCA_VERSION', '1.0.3');
 define('OTTER_SYNCA_PLUGIN_NAME', 'otter-synca');
 define('OTTER_SYNCA_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('OTTER_SYNCA_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -38,7 +37,7 @@ define('OTTER_SYNCA_PLUGIN_URL', plugin_dir_url(__FILE__));
 /**
  * The code that runs during plugin activation.
  */
-function activate_otter_synca() {
+function otter_synca_activate() {
     require_once plugin_dir_path(__FILE__) . 'includes/class-otter-synca-activator.php';
     Otter_Synca_Activator::activate();
 }
@@ -46,13 +45,13 @@ function activate_otter_synca() {
 /**
  * The code that runs during plugin deactivation.
  */
-function deactivate_otter_synca() {
+function otter_synca_deactivate() {
     require_once plugin_dir_path(__FILE__) . 'includes/class-otter-synca-deactivator.php';
     Otter_Synca_Deactivator::deactivate();
 }
 
-register_activation_hook(__FILE__, 'activate_otter_synca');
-register_deactivation_hook(__FILE__, 'deactivate_otter_synca');
+register_activation_hook(__FILE__, 'otter_synca_activate');
+register_deactivation_hook(__FILE__, 'otter_synca_deactivate');
 
 /**
  * The core plugin class that is used to define internationalization,
@@ -63,8 +62,8 @@ require plugin_dir_path(__FILE__) . 'includes/class-otter-synca.php';
 /**
  * Begins execution of the plugin.
  */
-function run_otter_synca() {
+function otter_synca_run() {
     $plugin = new Otter_Synca();
     $plugin->run();
 }
-run_otter_synca(); 
+otter_synca_run();

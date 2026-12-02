@@ -1,2 +1,5 @@
 # ignore web
 web/
+/dist/
+
+/reports/

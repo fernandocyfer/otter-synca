@@ -23,7 +23,6 @@ class Otter_Synca_Admin {
         $this->version = $version;
 
         add_action('wp_ajax_otter_synca_deploy', array($this, 'handle_deploy'));
-        add_action('wp_ajax_otter_synca_test_webhook', array($this, 'test_webhook'));
     }
 
     /**
@@ -75,12 +74,6 @@ class Otter_Synca_Admin {
                 'invalid_repository_message' => __('Invalid repository format. Use owner/repository.', 'otter-synca'),
                 'show_token'                 => __('Show Token', 'otter-synca'),
                 'hide_token'                 => __('Hide Token', 'otter-synca'),
-                'show_secret'                => __('Show Secret', 'otter-synca'),
-                'hide_secret'                => __('Hide Secret', 'otter-synca'),
-                'secret_generated'           => __('Webhook secret generated successfully.', 'otter-synca'),
-                'validating_webhook'         => __('Validating...', 'otter-synca'),
-                'validate_webhook'           => __('Validate Webhook', 'otter-synca'),
-                'webhook_error'              => __('Could not validate the webhook configuration.', 'otter-synca'),
             )
         );
     }
@@ -118,12 +111,6 @@ class Otter_Synca_Admin {
         ));
         register_setting('otter_synca_options', 'otter_synca_target_slug', array(
             'sanitize_callback' => array($this, 'sanitize_target_slug'),
-        ));
-        register_setting('otter_synca_options', 'otter_synca_auto_deploy', array(
-            'sanitize_callback' => array($this, 'sanitize_auto_deploy'),
-        ));
-        register_setting('otter_synca_options', 'otter_synca_webhook_secret', array(
-            'sanitize_callback' => array($this, 'sanitize_webhook_secret'),
         ));
 
         $this->migrate_credentials();
@@ -181,44 +168,6 @@ class Otter_Synca_Admin {
 
             wp_send_json_error(array('message' => $message));
         }
-    }
-
-    /**
-     * Validate webhook settings without sending secrets to third parties.
-     */
-    public function test_webhook() {
-        if (!check_ajax_referer('otter_synca_nonce', 'nonce', false)) {
-            wp_send_json_error(array('message' => __('Security error: invalid nonce.', 'otter-synca')), 403);
-        }
-
-        if (!current_user_can('manage_options')) {
-            wp_send_json_error(array('message' => __('You do not have permission to perform this action.', 'otter-synca')), 403);
-        }
-
-        if (!class_exists('Otter_Synca_Pro')) {
-            wp_send_json_error(array('message' => __('OtterSynca Pro must be active to use webhooks.', 'otter-synca')));
-        }
-
-        if (!get_option('otter_synca_auto_deploy', false)) {
-            wp_send_json_error(array('message' => __('Enable auto deploy before validating the webhook.', 'otter-synca')));
-        }
-
-        $secret = (string) get_option('otter_synca_webhook_secret', '');
-        if (strlen($secret) < 32) {
-            wp_send_json_error(array('message' => __('Configure a webhook secret with at least 32 characters.', 'otter-synca')));
-        }
-
-        try {
-            Otter_Synca_Deployer::validate_repository((string) get_option('otter_synca_repository', ''));
-            Otter_Synca_Deployer::validate_branch((string) get_option('otter_synca_branch', 'main'));
-        } catch (Exception $exception) {
-            wp_send_json_error(array('message' => $exception->getMessage()));
-        }
-
-        wp_send_json_success(array(
-            'message' => __('Webhook configuration is valid.', 'otter-synca'),
-            'url'     => Otter_Synca_Webhook::get_webhook_url(),
-        ));
     }
 
     /**
@@ -289,39 +238,6 @@ class Otter_Synca_Admin {
     }
 
     /**
-     * Auto deploy is available only while Pro is active.
-     *
-     * @param mixed $value Input value.
-     * @return int
-     */
-    public function sanitize_auto_deploy($value) {
-        return class_exists('Otter_Synca_Pro') && !empty($value) ? 1 : 0;
-    }
-
-    /**
-     * Require a strong webhook secret when one is provided.
-     *
-     * @param mixed $value Input value.
-     * @return string
-     */
-    public function sanitize_webhook_secret($value) {
-        $value = trim(sanitize_text_field((string) $value));
-        if ('' === $value || (strlen($value) >= 32 && strlen($value) <= 255)) {
-            return Otter_Synca_Deployer::encrypt_secret($value);
-        }
-
-        add_settings_error(
-            'otter_synca_webhook_secret',
-            'otter_synca_invalid_webhook_secret',
-            __('Webhook secret must contain between 32 and 255 characters.', 'otter-synca')
-        );
-
-        return Otter_Synca_Deployer::encrypt_secret(
-            (string) get_option('otter_synca_webhook_secret', '')
-        );
-    }
-
-    /**
      * Run a validator and retain the prior setting when validation fails.
      *
      * @param string   $option    Option name.
@@ -347,7 +263,7 @@ class Otter_Synca_Admin {
             return;
         }
 
-        foreach (array('otter_synca_github_token', 'otter_synca_webhook_secret') as $option) {
+        foreach (array('otter_synca_github_token') as $option) {
             $value = (string) get_option($option, '');
             if ('' !== $value) {
                 update_option($option, Otter_Synca_Deployer::encrypt_secret($value), false);
