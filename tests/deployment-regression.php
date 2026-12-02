@@ -24,11 +24,14 @@ $qa_work = trailingslashit(get_temp_dir()) . $qa_slug;
 wp_mkdir_p($qa_work);
 $qa_archive = '';
 $qa_requests = 0;
-$qa_filter = function ($preempt, $args, $url) use (&$qa_archive, &$qa_requests) {
+$qa_public_authorization_seen = false;
+$qa_token = (string) getenv('OTTER_SYNCA_QA_TOKEN');
+$qa_filter = function ($preempt, $args, $url) use (&$qa_archive, &$qa_requests, &$qa_public_authorization_seen) {
     if (false === strpos($url, '/repos/otter-qa/fixture/zipball/')) {
         return $preempt;
     }
     $qa_requests++;
+    $qa_public_authorization_seen = $qa_public_authorization_seen || !empty($args['headers']['Authorization']);
     copy($qa_archive, $args['filename']);
     return array('response' => array('code' => 200, 'message' => 'OK'), 'headers' => array(), 'body' => '', 'cookies' => array());
 };
@@ -76,14 +79,14 @@ try {
     $qa_check('' === Otter_Synca_Deployer::decrypt_secret(substr($qa_encrypted, 0, -5) . 'AAAAA'), 'Tampered encrypted credentials are rejected');
 
     $qa_repository = 'fernandocyfer/otter-synca-qa-fixtures';
-    $qa_commit = Otter_Synca_Deployer::resolve_commit($qa_repository, 'main', '');
-    $qa_check(1 === preg_match('/^[a-f0-9]{40}$/', $qa_commit), 'Live public branch resolves without a token');
-    Otter_Synca_Deployer::deploy($qa_repository, $qa_commit, '', 'plugin', $qa_slug);
+    $qa_commit = Otter_Synca_Deployer::resolve_commit($qa_repository, 'main', $qa_token);
+    $qa_check(1 === preg_match('/^[a-f0-9]{40}$/', $qa_commit), ('' === $qa_token ? 'Live public branch resolves without a token' : 'Live branch resolves with temporary CI credentials'));
+    Otter_Synca_Deployer::deploy($qa_repository, $qa_commit, $qa_token, 'plugin', $qa_slug);
     $qa_check(is_file($qa_target . '/otter-synca-fixture.php'), 'Live GitHub archive installs as a real plugin directory');
     $qa_headers = get_plugin_data($qa_target . '/otter-synca-fixture.php', false, false);
     $qa_check('OtterSynca QA Fixture' === $qa_headers['Name'], 'WordPress recognizes the deployed plugin headers');
-    $qa_theme_commit = Otter_Synca_Deployer::resolve_commit($qa_repository, 'theme', '');
-    Otter_Synca_Deployer::deploy($qa_repository, $qa_theme_commit, '', 'theme', $qa_theme_slug);
+    $qa_theme_commit = Otter_Synca_Deployer::resolve_commit($qa_repository, 'theme', $qa_token);
+    Otter_Synca_Deployer::deploy($qa_repository, $qa_theme_commit, $qa_token, 'theme', $qa_theme_slug);
     $qa_theme = wp_get_theme($qa_theme_slug);
     $qa_check('OtterSynca QA Theme' === $qa_theme->get('Name'), 'Live theme branch deploys and WordPress recognizes the theme');
 
@@ -95,6 +98,7 @@ try {
     $qa_filesystem->put_contents($qa_target . '/stale.txt', 'stale');
     Otter_Synca_Deployer::deploy('otter-qa/fixture', str_repeat('a', 40), '', 'plugin', $qa_slug);
     $qa_check('new-version' === file_get_contents($qa_target . '/marker.txt') && !file_exists($qa_target . '/stale.txt'), 'Replacement installs new files and removes stale files');
+    $qa_check(!$qa_public_authorization_seen, 'Public deployment does not require or send an Authorization header');
 
     $qa_archive = $qa_work . '/bad-format.zip';
     file_put_contents($qa_archive, 'This is not a ZIP archive.');

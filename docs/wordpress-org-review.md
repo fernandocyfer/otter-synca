@@ -35,3 +35,5 @@ Any contribution via https://buymeacoffee.com/cyfer is eligible for the separate
 - Decide whether the declared minimum versions should be narrowed or tested further.
 - Confirm the directory account/slug and provide actual screenshots to the submission.
 - Submit only the Free ZIP after approval. Directory approval is performed by the WordPress Plugins team.
+
+CI uses its temporary read-only GitHub token only for live fixture downloads to avoid shared-runner anonymous API limits. The public unauthenticated request contract is asserted separately, and real public deployments without tokens were verified locally. No CI token is written to options, artifacts or source files.

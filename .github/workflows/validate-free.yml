@@ -81,6 +81,7 @@ jobs:
       - name: Run real deployment and recovery regressions
         env:
           OTTER_SYNCA_ALLOW_TESTS: '1'
+          OTTER_SYNCA_QA_TOKEN: ${{ github.token }}
           OTTER_QA_ROOT: ${{ runner.temp }}/otter-synca-qa
         run: |
           php "$OTTER_QA_ROOT/wp-cli.phar" --path="$OTTER_QA_ROOT/wordpress" eval-file "$GITHUB_WORKSPACE/tests/deployment-regression.php" | tee reports/deployment-regression.json
